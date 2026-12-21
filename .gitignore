@@ -1,0 +1,33 @@
+# --- Private notes (local only) ---
+CLAUDE.md
+docs/PLAN.md
+.claude/
+
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+secrets/
+
+# --- Dependencies & builds ---
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+
+# --- Logs & OS junk ---
+*.log
+npm-debug.log*
+logs/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Editors ---
+.idea/
+*.swp
