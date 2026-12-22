@@ -1,12 +1,6 @@
 // Dummy data for the UI-only phase.
 // Shapes follow the API contract, so later we only swap this file for real API calls.
 
-// Test accounts (passwords only exist here, in the dummy phase).
-export const DUMMY_ACCOUNTS = [
-  { id: 'u_fan', name: 'Demo Fan', email: 'fan@krikbuzz.dev', password: 'fan12345', role: 'fan' },
-  { id: 'u_admin', name: 'Demo Admin', email: 'admin@krikbuzz.dev', password: 'admin123', role: 'admin' },
-];
-
 // GET /api/matches
 export const DUMMY_MATCHES = [
   {

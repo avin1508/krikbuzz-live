@@ -9,7 +9,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const DEMO_LOGINS = [
   { label: 'Fan', email: 'fan@krikbuzz.dev', password: 'fan12345' },
-  { label: 'Admin', email: 'admin@krikbuzz.dev', password: 'admin123' },
+  { label: 'Admin', email: 'admin@krikbuzz.dev', password: 'admin12345' },
 ];
 
 function validate({ email, password }) {

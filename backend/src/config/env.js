@@ -37,4 +37,9 @@ export const env = {
     password: process.env.ADMIN_PASSWORD,
     name: process.env.ADMIN_NAME || 'Match Admin',
   },
+  demoFan: {
+    email: process.env.DEMO_FAN_EMAIL,
+    password: process.env.DEMO_FAN_PASSWORD,
+    name: process.env.DEMO_FAN_NAME || 'Demo Fan',
+  },
 };

@@ -1,5 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
-import authReducer, { saveSession } from './authSlice.js';
+import authReducer, { saveSession, restoreSession } from './authSlice.js';
+import { setAuthToken } from '../api/http.js';
 import matchReducer from './matchSlice.js';
 import predictionsReducer from './predictionsSlice.js';
 import chatReducer from './chatSlice.js';
@@ -15,12 +16,19 @@ export const store = configureStore({
   },
 });
 
-// Keep localStorage in sync whenever the logged-in user changes.
+// Whenever the logged-in user changes: save it to localStorage and give the token
+// to the API layer, so every request carries "Authorization: Bearer <token>".
 let lastToken = store.getState().auth.token;
+setAuthToken(lastToken);
+
 store.subscribe(() => {
   const { user, token } = store.getState().auth;
   if (token !== lastToken) {
     lastToken = token;
+    setAuthToken(token);
     saveSession({ user, token });
   }
 });
+
+// Check a token saved from an earlier visit is still valid.
+store.dispatch(restoreSession());
