@@ -1,1 +1,26 @@
 @import "tailwindcss";
+
+/* Base look for the whole app: dark, mobile-first. */
+@layer base {
+  html {
+    color-scheme: dark;
+    @apply bg-slate-950 text-slate-100 antialiased;
+  }
+
+  /* Visible focus ring for keyboard users only. */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-emerald-400;
+  }
+}
+
+/* Respect the OS "reduce motion" setting: stop pulses, spinners and smooth scrolling. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
