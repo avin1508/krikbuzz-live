@@ -1,7 +1,21 @@
+import { Routes, Route } from 'react-router-dom';
+import AppLayout from './components/layout/AppLayout.jsx';
+import MatchesPage from './pages/MatchesPage.jsx';
+import LoginPage from './pages/LoginPage.jsx';
+import SignupPage from './pages/SignupPage.jsx';
+import MatchCentrePage from './pages/MatchCentrePage.jsx';
+import NotFoundPage from './pages/NotFoundPage.jsx';
+
 export default function App() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-100">
-      <h1 className="text-2xl font-bold">Krikbuzz Live</h1>
-    </main>
+    <Routes>
+      <Route element={<AppLayout />}>
+        <Route path="/" element={<MatchesPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignupPage />} />
+        <Route path="/match/:id" element={<MatchCentrePage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   );
 }
