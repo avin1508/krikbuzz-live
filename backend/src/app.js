@@ -3,6 +3,7 @@
 import express from 'express';
 import helmet from 'helmet';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { matchRouter } from './modules/match/match.routes.js';
 import { notFound, errorHandler } from './common/errors.js';
 
 export function createApp() {
@@ -13,6 +14,7 @@ export function createApp() {
 
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
   app.use('/api/auth', authRouter);
+  app.use('/api/matches', matchRouter);
 
   app.use('/api', notFound); // unknown /api/... URL → 404 JSON
   app.use(errorHandler); // must be last

@@ -32,6 +32,9 @@ export const env = {
   dbName: process.env.DB_NAME || 'krikbuzz',
   jwtSecret,
   jwtExpiresIn: '7d',
+  // The brief asks for at least one ball every 3 seconds, so 3000 is the slowest allowed.
+  // Default 2500 leaves room for database time that varies from ball to ball.
+  ballIntervalMs: Math.min(Number(process.env.BALL_INTERVAL_MS) || 2500, 3000),
   admin: {
     email: process.env.ADMIN_EMAIL,
     password: process.env.ADMIN_PASSWORD,

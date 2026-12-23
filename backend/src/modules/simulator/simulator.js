@@ -1,0 +1,112 @@
+// Bowls one ball every simSpeedMs, forever: innings 1 → innings 2 → next match → ...
+import { Match } from '../match/match.model.js';
+import { Ball } from '../match/ball.model.js';
+import { applyBall, createDelivery } from '../match/engine.js';
+import { loadLiveState, newInnings, pruneOldMatches } from '../match/match.service.js';
+import { matchEvents } from '../match/match.events.js';
+
+export class Simulator {
+  constructor(matchId, { random = Math.random } = {}) {
+    this.matchId = matchId;
+    this.random = random; // tests pass a fixed sequence to get the same balls every run
+    this.timer = null;
+    this.running = false;
+  }
+
+  // Reads where the match is from the database, so a restart continues the same match.
+  async init() {
+    this.match = await Match.findById(this.matchId).lean();
+    const { lastSeq, matchNumber, state } = await loadLiveState(this.match);
+    this.lastSeq = lastSeq;
+    this.matchNumber = matchNumber;
+    this.state = state;
+  }
+
+  async start() {
+    await this.init();
+    this.running = true;
+    this.scheduleNext();
+    console.log(`Simulator started for "${this.matchId}" at seq ${this.lastSeq}`);
+  }
+
+  stop() {
+    this.running = false;
+    clearTimeout(this.timer);
+  }
+
+  // setTimeout after each ball (not setInterval): if the database is slow,
+  // the next ball waits instead of two ticks running at once.
+  // The time spent saving is subtracted, so balls stay simSpeedMs apart
+  // instead of simSpeedMs + database time.
+  scheduleNext(spentMs = 0) {
+    if (!this.running) return;
+    const delay = Math.max(0, this.match.simSpeedMs - spentMs);
+    this.timer = setTimeout(() => this.tick(), delay);
+  }
+
+  async tick() {
+    const startedAt = Date.now();
+    try {
+      await this.bowlOne();
+    } catch (err) {
+      // e.g. database briefly down. Nothing was saved, so the same ball is tried next tick.
+      console.error('Simulator tick failed:', err.message);
+    }
+    this.scheduleNext(Date.now() - startedAt);
+  }
+
+  // Creates, saves and announces one ball. Returns the saved ball.
+  async bowlOne() {
+    if (this.state.ended) this.startNextInnings();
+
+    const delivery = createDelivery(this.state, this.random);
+    const next = applyBall(this.state, delivery);
+    const ball = {
+      matchId: this.matchId,
+      seq: this.lastSeq + 1,
+      matchNumber: this.matchNumber,
+      innings: this.state.innings,
+      ...delivery,
+      score: { runs: next.runs, wickets: next.wickets, legalBalls: next.legalBalls },
+      endOfInnings: next.ended,
+      result: next.result,
+    };
+
+    let saved;
+    try {
+      saved = await Ball.create(ball);
+    } catch (err) {
+      // Someone else already saved this seq (the unique index refused ours).
+      // Re-read the match from the database instead of writing a duplicate.
+      if (err.code === 11000) {
+        await this.init();
+        return null;
+      }
+      throw err;
+    }
+
+    // Move forward only after the ball is safely stored.
+    this.lastSeq = ball.seq;
+    this.state = next;
+
+    const json = saved.toJSON();
+    matchEvents.emit('ball', json);
+    return json;
+  }
+
+  startNextInnings() {
+    const finished = this.state;
+    if (finished.innings === 1) {
+      const firstInningsScore = { runs: finished.runs, wickets: finished.wickets, legalBalls: finished.legalBalls };
+      this.state = newInnings(this.match, this.matchNumber, 2, firstInningsScore);
+      return;
+    }
+
+    // Match over: the next one starts straight away (a ball every few seconds, always).
+    this.matchNumber += 1;
+    this.state = newInnings(this.match, this.matchNumber, 1);
+    pruneOldMatches(this.matchId, this.matchNumber).catch((err) => {
+      console.error('Deleting old balls failed:', err.message);
+    });
+  }
+}
