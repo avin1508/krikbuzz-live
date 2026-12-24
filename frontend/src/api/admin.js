@@ -1,6 +1,7 @@
-// Simulator controls. Dummy for now; later: POST /api/matches/:id/simulate (admin only).
-import { fakeSimulate } from './fakeLive.js';
+// Simulator controls: POST /api/matches/:id/simulate (admin only, 403 otherwise).
+// body: { action: 'status' } | { action: 'speed', intervalMs } | { action: 'next' }
+import { request } from './http.js';
 
-export function simulate(matchId, user, body) {
-  return fakeSimulate(user, body);
+export function simulate(matchId, body) {
+  return request(`/matches/${matchId}/simulate`, { method: 'POST', body });
 }

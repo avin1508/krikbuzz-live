@@ -13,6 +13,7 @@ import { seedDemoMatch } from './modules/match/match.service.js';
 import { matchEvents } from './modules/match/match.events.js';
 import { Simulator } from './modules/simulator/simulator.js';
 import { startLeaderElection } from './modules/simulator/leader.js';
+import { onCommand, useRedisForCommands } from './modules/simulator/control.js';
 import { createMatchBus } from './modules/realtime/pubsub.js';
 import { attachWebSocket } from './modules/realtime/wsServer.js';
 import { createApp } from './app.js';
@@ -28,6 +29,7 @@ async function start() {
   const redis = createRedis('commands');
   const redisSubscriber = createRedis('subscriber');
   const bus = createMatchBus(redis, redisSubscriber);
+  useRedisForCommands(redis, redisSubscriber);
 
   // One http server for both the REST API and the WebSocket endpoint (/ws).
   // Listen first: if the port is taken, we stop here before the simulator writes anything.
@@ -47,6 +49,7 @@ async function start() {
   });
 
   const simulator = new Simulator('demo');
+  onCommand((command) => simulator.handleCommand(command));
   const leadership = startLeaderElection({
     redis,
     key: 'sim:leader:demo',

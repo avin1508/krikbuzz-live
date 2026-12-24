@@ -31,7 +31,7 @@ export default function AdminPanel({ matchId }) {
     setBusy(true);
     setError(null);
     try {
-      const data = await simulate(matchId, user, body);
+      const data = await simulate(matchId, body);
       setSim(data.simulator);
     } catch (err) {
       setError({ status: err.status, message: err.message });
@@ -55,39 +55,26 @@ export default function AdminPanel({ matchId }) {
     <section aria-labelledby="admin-title" className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 id="admin-title" className="font-semibold">Simulator</h2>
-        <span
-          className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-            sim.paused ? 'bg-amber-400/15 text-amber-300' : 'bg-emerald-400/15 text-emerald-300'
-          }`}
-        >
-          {sim.paused ? 'Paused' : 'Running'}
+        {/* No pause on purpose: the demo match must always stay live. */}
+        <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 text-xs font-semibold text-emerald-300">
+          Always running
         </span>
       </div>
 
       <dl className="grid grid-cols-3 gap-2">
         <Stat label="Last seq" value={sim.lastSeq} />
         <Stat label="Interval" value={`${sim.intervalMs / 1000}s`} />
-        <Stat label="Sockets" value={sim.connections} />
+        <Stat label="Fans here" value={sim.connections} />
       </dl>
 
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => run({ action: sim.paused ? 'resume' : 'pause' })}
-          className="rounded-lg border border-slate-700 py-2 text-sm font-medium hover:bg-slate-800 disabled:opacity-50"
-        >
-          {sim.paused ? '▶ Resume' : '⏸ Pause'}
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => run({ action: 'next' })}
-          className="rounded-lg border border-slate-700 py-2 text-sm font-medium hover:bg-slate-800 disabled:opacity-50"
-        >
-          ⏭ Bowl next ball
-        </button>
-      </div>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => run({ action: 'next' })}
+        className="w-full rounded-lg border border-slate-700 py-2 text-sm font-medium hover:bg-slate-800 disabled:opacity-50"
+      >
+        ⏭ Bowl next ball now
+      </button>
 
       <fieldset>
         <legend className="mb-2 text-sm text-slate-300">Speed (never slower than 1 ball / 3s)</legend>

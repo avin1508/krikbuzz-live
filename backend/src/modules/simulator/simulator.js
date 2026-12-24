@@ -11,6 +11,7 @@ export class Simulator {
     this.random = random; // tests pass a fixed sequence to get the same balls every run
     this.timer = null;
     this.running = false;
+    this.busy = false; // true while a ball is being created and saved
   }
 
   // Reads where the match is from the database, so a restart continues the same match.
@@ -46,15 +47,36 @@ export class Simulator {
 
   async tick() {
     const startedAt = Date.now();
+    this.busy = true;
     try {
       await this.bowlOne();
     } catch (err) {
       // e.g. database briefly down. Nothing was saved, so the same ball is tried next tick.
       console.error('Simulator tick failed:', err.message);
+    } finally {
+      this.busy = false;
     }
     const spentMs = Date.now() - startedAt;
     if (spentMs > 1000) console.warn(`Slow ball: saving seq ${this.lastSeq} took ${spentMs} ms`);
     this.scheduleNext(spentMs);
+  }
+
+  // Admin commands from POST /simulate (see control.js). Every instance hears them;
+  // only the running simulator (the leader) acts.
+  handleCommand(command) {
+    if (!this.running || command.matchId !== this.matchId) return;
+    if (command.action === 'speed') {
+      this.match.simSpeedMs = command.intervalMs; // used from the next ball on
+    }
+    if (command.action === 'next') this.bowlNow();
+  }
+
+  // Bowls a ball now instead of waiting for the timer. If a ball is being saved
+  // at this moment, we do nothing: two at once would both try the same seq.
+  bowlNow() {
+    if (this.busy) return;
+    clearTimeout(this.timer);
+    this.tick();
   }
 
   // Creates, saves and announces one ball. Returns the saved ball.
