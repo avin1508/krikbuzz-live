@@ -31,10 +31,15 @@ function refuse(socket, status, text) {
 
 // Default source of live messages: the in-process event bus (one instance, and tests).
 // server.js passes the Redis subscription instead, so all instances get every ball.
+// 'live' carries the other messages (chat...), already in their final shape.
 function subscribeLocal(onMessage) {
   const listener = ({ ball, scoreboard }) => onMessage({ type: 'ball', ball, scoreboard });
   matchEvents.on('ball', listener);
-  return () => matchEvents.off('ball', listener);
+  matchEvents.on('live', onMessage);
+  return () => {
+    matchEvents.off('ball', listener);
+    matchEvents.off('live', onMessage);
+  };
 }
 
 export function attachWebSocket(server, subscribe = subscribeLocal) {

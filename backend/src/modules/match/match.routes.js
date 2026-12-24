@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireAuth, requireRole } from '../auth/auth.middleware.js';
 import { listMatchesHandler, matchDetailHandler, ballsSinceHandler, simulateHandler } from './match.controller.js';
 import { makePredictionHandler, leaderboardHandler } from '../predictions/prediction.controller.js';
+import { listChatHandler, postChatHandler } from '../chat/chat.controller.js';
 
 export const matchRouter = Router();
 
@@ -13,3 +14,7 @@ matchRouter.post('/:id/simulate', requireAuth, requireRole('admin'), simulateHan
 // Predictions (M4): any logged-in user may predict; the leaderboard is public.
 matchRouter.post('/:id/predictions', requireAuth, makePredictionHandler);
 matchRouter.get('/:id/leaderboard', leaderboardHandler);
+
+// Fan chat (M5): anyone can read, logged-in users can post.
+matchRouter.get('/:id/chat', listChatHandler);
+matchRouter.post('/:id/chat', requireAuth, postChatHandler);

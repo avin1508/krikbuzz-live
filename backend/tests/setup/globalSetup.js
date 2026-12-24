@@ -16,4 +16,5 @@ export default async function globalSetup() {
   process.env.ADMIN_NAME = 'Test Admin';
   process.env.DEMO_FAN_EMAIL = 'fan@test.dev';
   process.env.DEMO_FAN_PASSWORD = 'fan-pass-123';
+  process.env.GROQ_API_KEY = ''; // tests never call the real LLM (fakes are passed in instead)
 }

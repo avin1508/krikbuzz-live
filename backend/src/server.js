@@ -15,6 +15,7 @@ import { Simulator } from './modules/simulator/simulator.js';
 import { startLeaderElection } from './modules/simulator/leader.js';
 import { onCommand, useRedisForCommands } from './modules/simulator/control.js';
 import { messagesAfterBall } from './modules/predictions/prediction.service.js';
+import { useRedisForRateLimit } from './modules/chat/rateLimit.js';
 import { createMatchBus } from './modules/realtime/pubsub.js';
 import { attachWebSocket } from './modules/realtime/wsServer.js';
 import { createApp } from './app.js';
@@ -31,6 +32,7 @@ async function start() {
   const redisSubscriber = createRedis('subscriber');
   const bus = createMatchBus(redis, redisSubscriber);
   useRedisForCommands(redis, redisSubscriber);
+  useRedisForRateLimit(redis); // chat limit shared by all instances
 
   // One http server for both the REST API and the WebSocket endpoint (/ws).
   // Listen first: if the port is taken, we stop here before the simulator writes anything.
@@ -46,6 +48,14 @@ async function start() {
   matchEvents.on('ball', (payload) => {
     bus.publish(payload.ball.matchId, { type: 'ball', ...payload }).catch((err) => {
       console.error('Publishing ball failed:', err.message);
+    });
+  });
+
+  // Other live messages (chat) start on whichever instance got the request:
+  // publish them too, so fans on every instance see them.
+  matchEvents.on('live', (message) => {
+    bus.publish(message.matchId, message).catch((err) => {
+      console.error('Publishing live message failed:', err.message);
     });
   });
 
