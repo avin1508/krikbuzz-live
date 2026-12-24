@@ -1,7 +1,7 @@
 // Bowls one ball every simSpeedMs, forever: innings 1 → innings 2 → next match → ...
 import { Match } from '../match/match.model.js';
 import { Ball } from '../match/ball.model.js';
-import { applyBall, createDelivery } from '../match/engine.js';
+import { applyBall, createDelivery, toScoreboard } from '../match/engine.js';
 import { loadLiveState, newInnings, pruneOldMatches } from '../match/match.service.js';
 import { matchEvents } from '../match/match.events.js';
 
@@ -52,7 +52,9 @@ export class Simulator {
       // e.g. database briefly down. Nothing was saved, so the same ball is tried next tick.
       console.error('Simulator tick failed:', err.message);
     }
-    this.scheduleNext(Date.now() - startedAt);
+    const spentMs = Date.now() - startedAt;
+    if (spentMs > 1000) console.warn(`Slow ball: saving seq ${this.lastSeq} took ${spentMs} ms`);
+    this.scheduleNext(spentMs);
   }
 
   // Creates, saves and announces one ball. Returns the saved ball.
@@ -89,8 +91,10 @@ export class Simulator {
     this.lastSeq = ball.seq;
     this.state = next;
 
+    // The scoreboard travels with the event (it is not stored), so fans get
+    // the new score in the same message as the ball.
     const json = saved.toJSON();
-    matchEvents.emit('ball', json);
+    matchEvents.emit('ball', { ball: json, scoreboard: toScoreboard(next) });
     return json;
   }
 

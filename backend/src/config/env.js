@@ -30,6 +30,7 @@ export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   mongoUri: buildMongoUri(),
   dbName: process.env.DB_NAME || 'krikbuzz',
+  redisUrl: process.env.REDIS_URL || 'redis://localhost:6380',
   jwtSecret,
   jwtExpiresIn: '7d',
   // The brief asks for at least one ball every 3 seconds, so 3000 is the slowest allowed.

@@ -133,7 +133,7 @@ describe('GET /api/matches/:id', () => {
 describe('simulator', () => {
   test('seq goes up by exactly 1 with no gaps, and each ball is announced', async () => {
     const announced = [];
-    const listener = (ball) => announced.push(ball.seq);
+    const listener = ({ ball }) => announced.push(ball.seq);
     matchEvents.on('ball', listener);
 
     await bowl(await newSimulator(), 20);
