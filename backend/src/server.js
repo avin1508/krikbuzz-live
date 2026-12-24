@@ -14,6 +14,7 @@ import { matchEvents } from './modules/match/match.events.js';
 import { Simulator } from './modules/simulator/simulator.js';
 import { startLeaderElection } from './modules/simulator/leader.js';
 import { onCommand, useRedisForCommands } from './modules/simulator/control.js';
+import { messagesAfterBall } from './modules/predictions/prediction.service.js';
 import { createMatchBus } from './modules/realtime/pubsub.js';
 import { attachWebSocket } from './modules/realtime/wsServer.js';
 import { createApp } from './app.js';
@@ -46,6 +47,17 @@ async function start() {
     bus.publish(payload.ball.matchId, { type: 'ball', ...payload }).catch((err) => {
       console.error('Publishing ball failed:', err.message);
     });
+  });
+
+  // Also on the simulator's instance only: when a ball ends an over, score the
+  // predictions and publish "over_scored" + the new leaderboard to every instance.
+  // One after another (a promise chain), so two overs are never scored at the same time.
+  let scoring = Promise.resolve();
+  matchEvents.on('ball', ({ ball }) => {
+    scoring = scoring
+      .then(() => messagesAfterBall(ball))
+      .then((messages) => Promise.all(messages.map((m) => bus.publish(m.matchId, m))))
+      .catch((err) => console.error('Scoring predictions failed:', err.message));
   });
 
   const simulator = new Simulator('demo');

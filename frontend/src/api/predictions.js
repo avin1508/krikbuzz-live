@@ -1,12 +1,13 @@
-// Predictions API. Dummy for now; later:
-//   POST /api/matches/:id/predictions {innings, over, bucket}
-//   GET  /api/matches/:id/leaderboard
-import { fakeSubmitPrediction, fakeGetLeaderboard } from './fakeLive.js';
+// Predictions API.
+//   POST /api/matches/:id/predictions { innings, over, bucket } → { prediction }
+//   GET  /api/matches/:id/leaderboard → { leaderboard }
+// Live updates (over_scored, leaderboard) arrive over the WebSocket.
+import { request } from './http.js';
 
-export function submitPrediction(matchId, user, body) {
-  return fakeSubmitPrediction(user, body);
+export function submitPrediction(matchId, body) {
+  return request(`/matches/${matchId}/predictions`, { method: 'POST', body });
 }
 
-export function fetchLeaderboard() {
-  return fakeGetLeaderboard();
+export function fetchLeaderboard(matchId) {
+  return request(`/matches/${matchId}/leaderboard`);
 }

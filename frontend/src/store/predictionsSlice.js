@@ -6,10 +6,9 @@ import { overKey, predictionPoints } from '../utils/cricket.js';
 
 export const makePrediction = createAsyncThunk(
   'predictions/make',
-  async ({ matchId, innings, over, bucket }, { getState, rejectWithValue }) => {
+  async ({ matchId, innings, over, bucket }, { rejectWithValue }) => {
     try {
-      const { user } = getState().auth;
-      return await submitPrediction(matchId, user, { innings, over, bucket });
+      return await submitPrediction(matchId, { innings, over, bucket });
     } catch (err) {
       return rejectWithValue(err.message);
     }

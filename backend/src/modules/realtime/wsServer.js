@@ -3,7 +3,7 @@
 import { WebSocketServer } from 'ws';
 import { Match } from '../match/match.model.js';
 import { matchEvents } from '../match/match.events.js';
-import { joinMatch, receiveBall } from './hub.js';
+import { broadcastMessage, joinMatch, receiveBall } from './hub.js';
 
 const HEARTBEAT_MS = 30_000;
 // Match id → promise of "does it exist?". Matches are never deleted, so one lookup
@@ -83,6 +83,7 @@ export function attachWebSocket(server, subscribe = subscribeLocal) {
   // Every live message, from whichever instance runs the simulator.
   const unsubscribe = subscribe((message) => {
     if (message.type === 'ball') receiveBall(message.ball.matchId, message.ball, message.scoreboard);
+    else if (message.matchId) broadcastMessage(message.matchId, message); // over_scored, leaderboard
   });
   wss.on('close', () => unsubscribe?.());
 

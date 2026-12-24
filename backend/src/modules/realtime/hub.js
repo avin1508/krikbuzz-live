@@ -145,6 +145,18 @@ export function broadcastBall(matchId, ball, scoreboard) {
   }
 }
 
+// Messages that are not balls (over_scored, leaderboard...): no seq, no replay,
+// just sent once to every fan in the room. A fan who misses one gets fresh data
+// from the REST API when the page loads.
+export function broadcastMessage(matchId, message) {
+  const room = rooms.get(matchId);
+  if (!room) return;
+  const json = JSON.stringify(message);
+  for (const client of room) {
+    if (client.ws.readyState === WebSocket.OPEN) client.ws.send(json);
+  }
+}
+
 export function connectedFans(matchId) {
   return rooms.get(matchId)?.size ?? 0;
 }
