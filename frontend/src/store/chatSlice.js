@@ -12,12 +12,12 @@ export const loadChat = createAsyncThunk('chat/load', async (matchId, { rejectWi
   }
 });
 
-export const sendChat = createAsyncThunk('chat/send', async ({ matchId, text }, { getState, rejectWithValue }) => {
+export const sendChat = createAsyncThunk('chat/send', async ({ matchId, text }, { rejectWithValue }) => {
   try {
-    return await postChat(matchId, getState().auth.user, text);
+    return await postChat(matchId, text);
   } catch (err) {
     // Keep the HTTP status: 429 (too fast) and 422 (blocked) look different in the UI.
-    return rejectWithValue({ status: err.status, message: err.message, retryAfter: err.retryAfter });
+    return rejectWithValue({ status: err.status, message: err.message, retryAfter: err.data?.retryAfter });
   }
 });
 

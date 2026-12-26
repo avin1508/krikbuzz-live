@@ -61,6 +61,12 @@ const matchSlice = createSlice({
         if (scoreboard) state.scoreboard = scoreboard;
       }
 
+      // Sent after a replay: the scoreboard as of the last replayed ball
+      // (replayed balls don't carry one; live balls do).
+      if (msg.type === 'scoreboard' && msg.seq >= state.lastSeq) {
+        state.scoreboard = msg.scoreboard;
+      }
+
       if (msg.type === 'commentary') {
         const ball = state.balls.find((b) => b.seq === msg.seq);
         if (ball) ball.commentary = msg.text;

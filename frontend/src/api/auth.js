@@ -1,27 +1,15 @@
-// Auth API. Dummy for now; later these call POST /api/auth/login and /api/auth/signup.
-// Both resolve to { token, user } exactly like the real contract.
-import { DUMMY_ACCOUNTS } from '../data/dummy.js';
+// Auth API: the real backend endpoints. login and signup resolve to { token, user }.
+import { request } from './http.js';
 
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-function toUser({ id, name, email, role }) {
-  return { id, name, email, role };
+export function login({ email, password }) {
+  return request('/auth/login', { method: 'POST', body: { email, password } });
 }
 
-export async function login({ email, password }) {
-  await wait(600);
-  const account = DUMMY_ACCOUNTS.find((a) => a.email === email.toLowerCase());
-  if (!account || account.password !== password) {
-    throw new Error('Invalid email or password.');
-  }
-  return { token: `dummy-token-${account.id}`, user: toUser(account) };
+export function signup({ name, email, password }) {
+  return request('/auth/signup', { method: 'POST', body: { name, email, password } });
 }
 
-export async function signup({ name, email, password }) {
-  await wait(600);
-  if (DUMMY_ACCOUNTS.some((a) => a.email === email.toLowerCase())) {
-    throw new Error('An account with this email already exists.');
-  }
-  const user = { id: `u_${Date.now()}`, name, email: email.toLowerCase(), role: 'fan' };
-  return { token: `dummy-token-${user.id}`, user };
+// Checks a saved token is still valid and returns the current { user }.
+export function fetchMe() {
+  return request('/auth/me');
 }

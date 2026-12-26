@@ -1,6 +1,7 @@
-// Ask the match. Dummy for now; later: POST /api/matches/:id/ask {question} -> { answer }
-import { fakeAsk } from './fakeLive.js';
+// Ask the match: POST /api/matches/:id/ask { question } → { answer, refused }
+// The server answers only from stored match data and refuses what the data can't answer.
+import { request } from './http.js';
 
 export function askMatch(matchId, question) {
-  return fakeAsk(question);
+  return request(`/matches/${matchId}/ask`, { method: 'POST', body: { question } });
 }

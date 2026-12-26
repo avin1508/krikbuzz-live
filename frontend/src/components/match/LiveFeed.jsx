@@ -6,7 +6,7 @@ import InningsSummaryCard from './InningsSummaryCard.jsx';
 import EmptyState from '../ui/EmptyState.jsx';
 import Skeleton from '../ui/Skeleton.jsx';
 import { overBall } from '../../utils/cricket.js';
-import { simulateNetworkDrop } from '../../api/fakeLive.js';
+import { simulateNetworkDrop } from '../../hooks/useLiveMatch.js';
 
 function FeedItem({ ball }) {
   const highlight = ball.wicket
@@ -61,7 +61,7 @@ export default function LiveFeed() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="feed-title" className="font-semibold">Ball by ball</h2>
         <div className="flex items-center gap-2">
-          {/* Dev-only button for the UI phase: proves missed balls are replayed in order. */}
+          {/* Demo button: drops the real connection for 6 s, then the missed balls are replayed in order. */}
           <button
             type="button"
             onClick={() => simulateNetworkDrop(6000)}
