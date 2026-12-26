@@ -1,12 +1,11 @@
-// "5 messages per 10 seconds" per fan, as a sliding window: at any moment, a fan has
-// sent at most 5 messages in the last 10 seconds. (A fixed window would let 10 through
-// around a window boundary: 5 at 0:09 and 5 more at 0:10.)
-// With Redis the count is shared, so a fan can't get 5 per instance by switching servers.
-export const CHAT_LIMIT = 5;
-export const CHAT_WINDOW_MS = 10_000;
+// Sliding-window rate limit: at any moment, at most `limit` actions in the last `windowMs`.
+// (A fixed window would let 2x through around a window boundary: 5 at 0:09 and 5 more at 0:10.)
+// With Redis the count is shared, so nobody gets a fresh limit by landing on another instance.
+export const CHAT_RULE = { limit: 5, windowMs: 10_000 }; // M5: 5 messages per 10 seconds per fan
+export const ASK_RULE = { limit: 10, windowMs: 60_000 }; // protects the small free AI quota
 
-// Redis version: one sorted set per fan, score = time of each message.
-// Lua runs as one step on the Redis server, so two messages at the same moment
+// Redis version: one sorted set per key, score = time of each action.
+// Lua runs as one step on the Redis server, so two requests at the same moment
 // can't both see "4 used" and both get in.
 const SLIDING_WINDOW_SCRIPT = `
 redis.call('ZREMRANGEBYSCORE', KEYS[1], 0, ARGV[1] - ARGV[2])
@@ -19,28 +18,27 @@ redis.call('PEXPIRE', KEYS[1], ARGV[2])
 return 0`;
 
 // Without Redis (tests, single process): the same rule in memory.
-const memory = new Map(); // userId → [times]
-let check = async (userId, now) => {
-  const times = (memory.get(userId) ?? []).filter((t) => t > now - CHAT_WINDOW_MS);
-  memory.set(userId, times);
-  if (times.length >= CHAT_LIMIT) return times[0] + CHAT_WINDOW_MS - now;
+const memory = new Map(); // key → [times]
+let check = async (key, { limit, windowMs }, now) => {
+  const times = (memory.get(key) ?? []).filter((t) => t > now - windowMs);
+  memory.set(key, times);
+  if (times.length >= limit) return times[0] + windowMs - now;
   times.push(now);
   return 0;
 };
 
 // server.js calls this at startup.
 export function useRedisForRateLimit(redis) {
-  check = async (userId, now) => {
-    const member = `${now}-${Math.random()}`; // unique, so two messages in the same ms both count
-    return Number(
-      await redis.eval(SLIDING_WINDOW_SCRIPT, 1, `chat:rate:${userId}`, now, CHAT_WINDOW_MS, CHAT_LIMIT, member),
-    );
+  check = async (key, { limit, windowMs }, now) => {
+    const member = `${now}-${Math.random()}`; // unique, so two actions in the same ms both count
+    return Number(await redis.eval(SLIDING_WINDOW_SCRIPT, 1, `rate:${key}`, now, windowMs, limit, member));
   };
 }
 
-// Records one message. Returns 0 if allowed, otherwise milliseconds until the fan may send again.
-export function takeChatSlot(userId, now = Date.now()) {
-  return check(userId, now);
+// Records one action for `key` (e.g. "chat:<userId>").
+// Returns 0 if allowed, otherwise milliseconds until the next one is allowed.
+export function takeSlot(key, rule, now = Date.now()) {
+  return check(key, rule, now);
 }
 
 export function resetRateLimitForTests() {

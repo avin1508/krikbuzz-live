@@ -36,11 +36,9 @@ export const env = {
   // The brief asks for at least one ball every 3 seconds, so 3000 is the slowest allowed.
   // Default 2500 leaves room for database time that varies from ball to ball.
   ballIntervalMs: Math.min(Number(process.env.BALL_INTERVAL_MS) || 2500, 3000),
-  // Optional: without a key the AI features fall back to simple rules, so the app still runs.
-  groq: {
-    apiKey: process.env.GROQ_API_KEY || '',
-    model: process.env.GROQ_MODEL || 'llama-3.1-8b-instant',
-  },
+  // Optional: without keys the AI features fall back to simple rules, so the app still runs.
+  groqApiKey: process.env.GROQ_API_KEY || '',
+  geminiApiKey: process.env.GEMINI_API_KEY || '',
   admin: {
     email: process.env.ADMIN_EMAIL,
     password: process.env.ADMIN_PASSWORD,

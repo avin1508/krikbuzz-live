@@ -157,6 +157,18 @@ export function broadcastMessage(matchId, message) {
   }
 }
 
+// AI commentary replaced a ball's template line: update the copy kept in memory,
+// so a fan replayed from memory gets the new line too.
+export function updateCommentary(matchId, seq, text) {
+  const ball = recent.get(matchId)?.find((b) => b.seq === seq);
+  if (ball) ball.commentary = text;
+}
+
+// Match ids that have at least one fan on this instance.
+export function matchesWithFans() {
+  return [...rooms.keys()];
+}
+
 export function connectedFans(matchId) {
   return rooms.get(matchId)?.size ?? 0;
 }

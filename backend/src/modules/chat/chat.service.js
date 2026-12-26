@@ -5,7 +5,7 @@ import { HttpError } from '../../common/errors.js';
 import { Match } from '../match/match.model.js';
 import { matchEvents } from '../match/match.events.js';
 import { ChatMessage } from './chat.model.js';
-import { takeChatSlot } from './rateLimit.js';
+import { CHAT_RULE, takeSlot } from './rateLimit.js';
 import { moderate } from './moderation.js';
 
 export const MAX_LENGTH = 280;
@@ -29,7 +29,7 @@ export async function postMessage(matchId, user, body, { moderateFn = moderate }
 
   await ensureMatch(matchId);
 
-  const waitMs = await takeChatSlot(user.id);
+  const waitMs = await takeSlot(`chat:${user.id}`, CHAT_RULE);
   if (waitMs > 0) {
     const retryAfter = Math.ceil(waitMs / 1000);
     throw new HttpError(429, `Slow down: 5 messages per 10 seconds. Try again in ${retryAfter}s`, { retryAfter });

@@ -9,6 +9,8 @@ import { notFound, errorHandler } from './common/errors.js';
 export function createApp() {
   const app = express();
 
+  // In production Caddy sits in front: trust its X-Forwarded-For so req.ip is the fan's IP.
+  app.set('trust proxy', 1);
   app.use(helmet()); // safe default security headers
   app.use(express.json({ limit: '10kb' })); // no request of ours needs a bigger body
 

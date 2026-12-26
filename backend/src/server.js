@@ -16,6 +16,11 @@ import { startLeaderElection } from './modules/simulator/leader.js';
 import { onCommand, useRedisForCommands } from './modules/simulator/control.js';
 import { messagesAfterBall } from './modules/predictions/prediction.service.js';
 import { useRedisForRateLimit } from './modules/chat/rateLimit.js';
+import { completesOver } from './modules/predictions/prediction.rules.js';
+import { aiCommentaryForOver } from './modules/ai/commentary.js';
+import { inningsSummaryAfterBall } from './modules/ai/summary.js';
+import { markWatched, useRedisForWatchers } from './modules/ai/watchers.js';
+import { matchesWithFans } from './modules/realtime/hub.js';
 import { createMatchBus } from './modules/realtime/pubsub.js';
 import { attachWebSocket } from './modules/realtime/wsServer.js';
 import { createApp } from './app.js';
@@ -32,7 +37,8 @@ async function start() {
   const redisSubscriber = createRedis('subscriber');
   const bus = createMatchBus(redis, redisSubscriber);
   useRedisForCommands(redis, redisSubscriber);
-  useRedisForRateLimit(redis); // chat limit shared by all instances
+  useRedisForRateLimit(redis); // chat and ask limits shared by all instances
+  useRedisForWatchers(redis);
 
   // One http server for both the REST API and the WebSocket endpoint (/ws).
   // Listen first: if the port is taken, we stop here before the simulator writes anything.
@@ -70,6 +76,25 @@ async function start() {
       .catch((err) => console.error('Scoring predictions failed:', err.message));
   });
 
+  // AI on the simulator's instance (M6a commentary, G2 summary). A separate chain, so a
+  // slow AI never delays prediction scoring, and the balls themselves never wait at all.
+  let ai = Promise.resolve();
+  matchEvents.on('ball', ({ ball }) => {
+    if (!completesOver(ball)) return;
+    ai = ai
+      .then(async () => {
+        const messages = await aiCommentaryForOver(ball);
+        if (ball.endOfInnings) messages.push(await inningsSummaryAfterBall(ball));
+        await Promise.all(messages.map((m) => bus.publish(m.matchId, m)));
+      })
+      .catch((err) => console.error('AI after ball failed:', err.message));
+  });
+
+  // Every instance tells Redis "I have fans watching" every 15 s; the AI only runs when someone is.
+  const watching = setInterval(() => {
+    for (const matchId of matchesWithFans()) markWatched(matchId).catch(() => {});
+  }, 15_000);
+
   const simulator = new Simulator('demo');
   onCommand((command) => simulator.handleCommand(command));
   const leadership = startLeaderElection({
@@ -84,6 +109,7 @@ async function start() {
   // hand the simulator lock over at once, then close everything.
   async function shutdown(signal) {
     console.log(`${signal} received, shutting down`);
+    clearInterval(watching);
     await leadership.stop();
     wss.close();
     server.close();

@@ -4,6 +4,7 @@ import { Ball } from '../match/ball.model.js';
 import { applyBall, createDelivery, toScoreboard } from '../match/engine.js';
 import { loadLiveState, newInnings, pruneOldMatches } from '../match/match.service.js';
 import { matchEvents } from '../match/match.events.js';
+import { templateLine } from '../ai/commentary.js';
 
 export class Simulator {
   constructor(matchId, { random = Math.random } = {}) {
@@ -95,6 +96,8 @@ export class Simulator {
       endOfInnings: next.ended,
       result: next.result,
     };
+    // Instant line from the ball's own data; the AI may replace it when the over ends.
+    ball.commentary = templateLine(ball);
 
     let saved;
     try {

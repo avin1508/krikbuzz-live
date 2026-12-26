@@ -3,6 +3,7 @@ import { HttpError } from '../../common/errors.js';
 import { Match } from './match.model.js';
 import { Ball } from './ball.model.js';
 import { DEMO_MATCH } from './teams.js';
+import { InningsSummary } from '../ai/inningsSummary.model.js';
 import { applyBall, battingOrderFor, formatOvers, startInnings, toScoreboard } from './engine.js';
 
 const RECENT_BALLS = 30; // balls sent with the match page
@@ -136,7 +137,8 @@ export async function getMatchDetail(id) {
     matchNumber,
     scoreboard: toScoreboard(state),
     balls: recent.reverse(), // oldest first, like the live feed
-    summaries: [], // AI innings summaries arrive in the AI chunk
+    // G2 summaries of this match, newest first (made when an innings ends)
+    summaries: await InningsSummary.find({ matchId: id, matchNumber }, { _id: 0, __v: 0, createdAt: 0 }).sort({ innings: -1 }).lean(),
   };
 }
 
